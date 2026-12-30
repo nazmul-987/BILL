@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Electricity System V3 Ultra</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body{
+      background:
+        radial-gradient(circle at top left, rgba(59,130,246,.18), transparent 30%),
+        radial-gradient(circle at top right, rgba(16,185,129,.12), transparent 25%),
+        linear-gradient(180deg, #eef4ff 0%, #f8fbff 100%);
+    }
+    .glass{
+      background: rgba(255,255,255,.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.55);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, .08);
+    }
+    .shadow-soft{ box-shadow: 0 10px 30px rgba(15, 23, 42, .08); }
+    .table-wrap::-webkit-scrollbar{ height: 10px; width: 10px; }
+    .table-wrap::-webkit-scrollbar-thumb{ background: #cbd5e1; border-radius: 999px; }
+    .fade-in{ animation: fadeIn .35s ease-out; }
+    @keyframes fadeIn{ from{opacity:0; transform: translateY(8px);} to{opacity:1; transform: translateY(0);} }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+    <div class="glass rounded-3xl overflow-hidden">
+      <div class="px-5 sm:px-8 py-6 sm:py-8 border-b border-slate-200/70 bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 text-white">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-sm font-medium">
+              <span class="text-amber-300">⚡</span>
+              Electricity System V3 Ultra
+            </div>
+            <h1 class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight">Bill Management Dashboard</h1>
+            <p class="mt-2 text-white/85 max-w-2xl">Add electricity bill records, track totals daily, export to Excel with Auto-Sum, and keep a secure local backup.</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full lg:w-auto">
+            <div class="bg-white/15 border border-white/15 rounded-2xl px-4 py-3">
+              <div class="text-xs uppercase tracking-wider text-white/70">Total Bills</div>
+              <div class="text-2xl font-bold" id="bills">0</div>
+            </div>
+            <div class="bg-white/15 border border-white/15 rounded-2xl px-4 py-3">
+              <div class="text-xs uppercase tracking-wider text-white/70">Total Amount</div>
+              <div class="text-2xl font-bold" id="amt">0.00</div>
+            </div>
+            <div class="bg-white/15 border border-white/15 rounded-2xl px-4 py-3">
+              <div class="text-xs uppercase tracking-wider text-white/70">Saved Types</div>
+              <div class="text-2xl font-bold" id="savedCount">0</div>
+            </div>
+            <div class="bg-white/15 border border-white/15 rounded-2xl px-4 py-3">
+              <div class="text-xs uppercase tracking-wider text-white/70">Status</div>
+              <div class="text-sm font-semibold mt-1 text-emerald-200">Ready</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-8">
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          <div class="xl:col-span-1 space-y-6">
+            <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-200/70">
+              <h2 id="formTitle" class="text-lg font-semibold text-slate-900">Add New Bill</h2>
+              <p id="formDesc" class="text-sm text-slate-500 mt-1">Fill in the details and click Add.</p>
+
+              <div class="mt-5 grid grid-cols-2 gap-3">
+                <div class="col-span-2">
+                  <label class="block text-sm font-medium mb-1">Account No</label>
+                  <input id="acc" placeholder="Enter account number" class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Amount</label>
+                  <input id="amount" type="number" placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Last No</label>
+                  <input id="last" placeholder="Enter last number" class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">TRX ID</label>
+                  <input id="trx" placeholder="Enter TRX ID" class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Date</label>
+                  <input id="date" type="date" class="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition" />
+                </div>
+              </div>
+
+              <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button id="submitBtn" onclick="handleSubmit()" class="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold px-4 py-3 hover:brightness-110 active:scale-[.99] transition shadow-lg shadow-blue-200">Add Record</button>
+                <button onclick="clearForm()" class="rounded-xl bg-slate-100 text-slate-700 font-semibold px-4 py-3 hover:bg-slate-200 transition">Clear Form</button>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-200/70">
+              <h3 class="text-lg font-semibold text-slate-900">Tools</h3>
+              <p class="text-sm text-slate-500 mt-1">Export, backup, restore, and reset system.</p>
+
+              <div class="mt-4 space-y-3">
+                <button onclick="downloadExcel()" class="w-full rounded-xl bg-emerald-600 text-white font-semibold px-4 py-3 hover:bg-emerald-700 transition">Download Excel</button>
+                <button onclick="backup()" class="w-full rounded-xl bg-amber-500 text-white font-semibold px-4 py-3 hover:bg-amber-600 transition">Backup JSON</button>
+                <label class="block w-full rounded-xl bg-slate-900 text-white font-semibold px-4 py-3 text-center cursor-pointer hover:bg-slate-800 transition">
+                  Restore JSON
+                  <input type="file" accept="application/json" class="hidden" onchange="restore(event)" />
+                </label>
+                <button onclick="factoryReset()" class="w-full rounded-xl bg-rose-600 text-white font-semibold px-4 py-3 hover:bg-rose-700 transition border border-rose-200 shadow-sm">Factory Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="xl:col-span-2">
+            <div class="bg-white rounded-2xl shadow-soft border border-slate-200/70 overflow-hidden">
+              <div class="p-5 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h3 class="text-lg font-semibold text-slate-900">Bill Records (Grouped by Date)</h3>
+                  <p class="text-sm text-slate-500">Click on any Date Header to expand or collapse bills.</p>
+                </div>
+                <div class="relative">
+                  <input id="search" oninput="render()" placeholder="Search account, TRX, date..." class="w-full sm:w-80 rounded-xl border border-slate-300 px-4 py-3 pl-10 outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition" />
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">⌕</span>
+                </div>
+              </div>
+
+              <div class="table-wrap overflow-auto">
+                <table class="min-w-full text-sm">
+                  <thead class="bg-slate-50 text-slate-700">
+                    <tr>
+                      <th class="px-4 py-3 text-center font-semibold border-b">SL</th>
+                      <th class="px-4 py-3 text-center font-semibold border-b">Account</th>
+                      <th class="px-4 py-3 text-center font-semibold border-b">Amount</th>
+                      <th class="px-4 py-3 text-center font-semibold border-b">Last</th>
+                      <th class="px-4 py-3 text-center font-semibold border-b">TRX</th>
+                      <th class="px-4 py-3 text-center font-semibold border-b">Date</th>
+                      <th class="px-4 py-3 text-center font-semibold border-b">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tb" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+
+              <div id="emptyState" class="hidden p-10 text-center">
+                <div class="text-5xl">📄</div>
+                <h4 class="mt-4 text-lg font-semibold">No records found</h4>
+                <p class="text-slate-500 mt-1">Add a bill to see it listed here.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let data = JSON.parse(localStorage.getItem("billData") || "[]");
+    let expandedDates = {};
+    let editId = null;
+    const accInput = document.getElementById("acc");
+    const amountInput = document.getElementById("amount");
+    const lastInput = document.getElementById("last");
+    const trxInput = document.getElementById("trx");
+    const dateInput = document.getElementById("date");
+    const searchInput = document.getElementById("search");
+    const billsEl = document.getElementById("bills");
+    const amtEl = document.getElementById("amt");
+    const savedCountEl = document.getElementById("savedCount");
+    const tb = document.getElementById("tb");
+    const emptyState = document.getElementById("emptyState");
+    const submitBtn = document.getElementById("submitBtn");
+    const formTitle = document.getElementById("formTitle");
+    const formDesc = document.getElementById("formDesc");
+
+    function setTodayDate() { dateInput.value = new Date().toISOString().slice(0, 10); }
+    function formatDateToDisplay(dateStr) { if (!dateStr) return ""; if (dateStr.includes("/")) return dateStr; const p = dateStr.split("-"); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : dateStr; }
+    function formatDateToInput(dateStr) { if (!dateStr) return ""; if (dateStr.includes("-")) return dateStr; const p = dateStr.split("/"); return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : dateStr; }
+    function sortDataByDate() { data.sort((a,b)=>{ const da = a.date.includes("/") ? a.date.split("/").reverse().join("-") : a.date; const db = b.date.includes("/") ? b.date.split("/").reverse().join("-") : b.date; return new Date(da) - new Date(db); }); }
+    function save() { sortDataByDate(); localStorage.setItem("billData", JSON.stringify(data)); savedCountEl.textContent = data.length; }
+    function clearForm(){ accInput.value=""; amountInput.value=""; lastInput.value=""; trxInput.value=""; setTodayDate(); editId=null; submitBtn.textContent="Add Record"; submitBtn.className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold px-4 py-3 hover:brightness-110 active:scale-[.99] transition shadow-lg shadow-blue-200"; formTitle.textContent="Add New Bill"; formDesc.textContent="Fill in the details and click Add."; accInput.focus(); }
+    function handleSubmit() { editId ? updateRecord() : add(); }
+    function add() { let a=accInput.value.trim(), am=amountInput.value.trim(), l=lastInput.value.trim(), t=trxInput.value.trim(), d=dateInput.value || new Date().toISOString().slice(0,10); if (!a || !am) return alert("Account & Amount required"); data.push({ id: Date.now() + Math.random().toString(36).substr(2,9), acc:a, amount:Number(am), last:l, trx:t, date:formatDateToDisplay(d) }); save(); render(); clearForm(); }
+    function editRecord(id) { const r = data.find(x=>x.id===id); if (!r) return; accInput.value=r.acc; amountInput.value=r.amount; lastInput.value=r.last; trxInput.value=r.trx; dateInput.value=formatDateToInput(r.date); editId=id; submitBtn.textContent="Update Record"; submitBtn.className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-semibold px-4 py-3 hover:brightness-110 active:scale-[.99] transition shadow-lg shadow-amber-200"; formTitle.textContent="Edit Bill Record"; formDesc.textContent="Modify the fields and click Update."; formTitle.scrollIntoView({behavior:'smooth'}); accInput.focus(); }
+    function updateRecord(){ let a=accInput.value.trim(), am=amountInput.value.trim(), l=lastInput.value.trim(), t=trxInput.value.trim(), d=dateInput.value || new Date().toISOString().slice(0,10); if (!a || !am) return alert("Account & Amount required"); const idx=data.findIndex(x=>x.id===editId); if(idx!==-1){ data[idx]={...data[idx], acc:a, amount:Number(am), last:l, trx:t, date:formatDateToDisplay(d)}; save(); render(); clearForm(); } }
+    function del(id){ if(confirm("Delete this record?")){ if(editId===id) clearForm(); data = data.filter(x=>x.id!==id); save(); render(); } }
+    function toggleDateGroup(dateKey){ expandedDates[dateKey] = !expandedDates[dateKey]; render(); }
+    function render(){ const query=(searchInput?.value||"").trim().toLowerCase(); tb.innerHTML=""; let groups={}, accCounts={}; data.forEach(r=>{ const displayDate=r.date; const hay = `${r.acc} ${r.amount} ${r.last} ${r.trx} ${displayDate}`.toLowerCase(); if(query && !hay.includes(query)) return; if(!groups[displayDate]) groups[displayDate]=[]; groups[displayDate].push(r); if(r.acc) accCounts[r.acc]=(accCounts[r.acc]||0)+1; }); const sortedDates = Object.keys(groups).sort((a,b)=> new Date(a.split("/").reverse().join("-")) - new Date(b.split("/").reverse().join("-"))); if(sortedDates.length===0){ billsEl.textContent=0; amtEl.textContent="0.00"; emptyState.classList.remove("hidden"); return; } emptyState.classList.add("hidden"); let grandTotalSum=0; sortedDates.forEach(dateKey=>{ const currentGroup=groups[dateKey]; const isExpanded=!!expandedDates[dateKey]; const visibleItems=isExpanded ? currentGroup : currentGroup.slice(-2); const headerTr=document.createElement("tr"); headerTr.className="bg-slate-100 font-bold border-t border-b border-slate-300 cursor-pointer hover:bg-slate-200 transition select-none"; headerTr.onclick=()=>toggleDateGroup(dateKey); headerTr.innerHTML=`<td colspan="7" class="px-4 py-2.5 text-left text-indigo-700 font-bold tracking-wide"><div class="flex justify-between items-center w-full"><span>📅 Date: ${dateKey} ${currentGroup.length > 2 && !isExpanded ? `<span class="text-xs font-normal text-amber-600 bg-amber-50 px-2 py-0.5 rounded ml-2">Showing last 2 of ${currentGroup.length}</span>` : ''}</span><span class="text-xs text-slate-500 font-semibold bg-white border border-slate-300 shadow-sm px-2.5 py-1 rounded-lg">${currentGroup.length > 2 ? (isExpanded ? "Collapse ▲" : "Show All ▼") : "View"}</span></div></td>`; tb.appendChild(headerTr); visibleItems.forEach((r, idx)=>{ const isDuplicate=accCounts[r.acc]>1; const rowBgClass=isDuplicate ? "bg-red-50 hover:bg-red-100/80 transition fade-in border-b border-red-200" : "hover:bg-blue-50/50 transition fade-in border-b border-slate-100"; const accClass=isDuplicate ? "text-red-700 font-bold bg-red-100 border border-red-300 px-2 py-1 rounded-lg shadow-sm" : "text-slate-800"; const tr=document.createElement("tr"); tr.className=rowBgClass; tr.innerHTML=`<td class="px-4 py-3 text-center font-medium text-slate-600">${idx+1}</td><td class="px-4 py-3 text-center"><span class="${accClass}">${r.acc||""}</span></td><td class="px-4 py-3 text-center font-semibold text-emerald-700">${Number(r.amount||0).toFixed(2)}</td><td class="px-4 py-3 text-center text-slate-600">${r.last||""}</td><td class="px-4 py-3 text-center text-slate-600">${r.trx||""}</td><td class="px-4 py-3 text-center text-slate-500">${r.date}</td><td class="px-4 py-3 text-center flex items-center justify-center gap-2"><button onclick="event.stopPropagation(); editRecord('${r.id}')" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold transition text-xs">Edit</button><button onclick="event.stopPropagation(); del('${r.id}')" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold transition text-xs">Delete</button></td>`; tb.appendChild(tr); }); const groupTotal=currentGroup.reduce((s,item)=>s+(Number(item.amount)||0),0); grandTotalSum += groupTotal; const summaryTr=document.createElement("tr"); summaryTr.className="bg-indigo-50/70 border-b-2 border-indigo-100 font-semibold"; summaryTr.innerHTML=`<td class="px-4 py-2.5 text-center text-indigo-800 font-bold">Daily Total</td><td class="px-4 py-2.5 text-center text-indigo-600 font-medium">${currentGroup.length} Bills</td><td class="px-4 py-2.5 text-center font-bold text-indigo-700">${groupTotal.toFixed(2)}</td><td colspan="4" class="px-4 py-2.5"></td>`; tb.appendChild(summaryTr); }); billsEl.textContent=data.length; amtEl.textContent=grandTotalSum.toFixed(2); savedCountEl.textContent=data.length; }
+    function downloadExcel(){ if(typeof XLSX==="undefined") return alert("Excel library failed to load. Check internet."); if(data.length===0) return alert("No data found!"); const groups={}; data.forEach(r=>{ if(!groups[r.date]) groups[r.date]=[]; groups[r.date].push(r); }); const sortedDates=Object.keys(groups).sort((a,b)=> new Date(a.split("/").reverse().join("-")) - new Date(b.split("/").reverse().join("-"))); let rows=[], totalAllDays=0; sortedDates.forEach(dateKey=>{ rows.push({Serial:`--- DATE: ${dateKey} ---`, "Account No":"", Amount:"", "Last No":"", "TRX ID":"", Date:""}); let subtotal=0; groups[dateKey].forEach((r, idx)=>{ subtotal += Number(r.amount)||0; rows.push({Serial:idx+1, "Account No":r.acc, Amount:Number(r.amount)||0, "Last No":r.last, "TRX ID":r.trx, Date:r.date}); }); totalAllDays += subtotal; rows.push({Serial:`Total (${dateKey}):`, "Account No":`${groups[dateKey].length} Bills`, Amount:subtotal, "Last No":"", "TRX ID":"", Date:""}); rows.push({}); }); rows.push({Serial:"GRAND TOTAL:", "Account No":"All Days Combined", Amount:totalAllDays, "Last No":"", "TRX ID":"", Date:""}); const ws=XLSX.utils.json_to_sheet(rows); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Daily Report"); XLSX.writeFile(wb, "Daily_Report.xlsx"); }
+    function backup(){ const b=new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}); const link=document.createElement("a"); link.href=URL.createObjectURL(b); link.download="backup.json"; link.click(); URL.revokeObjectURL(link.href); }
+    function restore(e){ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=x=>{ try{ const parsed=JSON.parse(x.target.result); if(!Array.isArray(parsed)) throw new Error("Invalid file"); data=parsed.map((item, idx)=>({ id:item.id || (Date.now()+idx+Math.random().toString(36).substr(2,9)), acc:item.acc || "", amount:Number(item.amount)||0, last:item.last || "", trx:item.trx || "", date:item.date ? (item.date.includes("-") ? formatDateToDisplay(item.date) : item.date) : formatDateToDisplay(new Date().toISOString().slice(0,10)) })); save(); render(); alert("Backup restored successfully."); } catch(err){ alert("Invalid JSON file."); } }; r.readAsText(f); e.target.value=""; }
+    function factoryReset(){ if(confirm("Are you sure you want to perform a Factory Reset? All saved data will be permanently deleted!")){ localStorage.removeItem("billData"); data=[]; expandedDates={}; clearForm(); render(); alert("System reset complete. All data has been cleared."); } }
+    setTodayDate(); sortDataByDate(); render();
+  </script>
+</body>
+</html>
